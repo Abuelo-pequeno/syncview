@@ -36,8 +36,10 @@ th label{cursor:pointer;user-select:none;font-weight:600;}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0 6px 0;font-size:12px;}
 .legend label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none;}
 .sw{width:14px;height:3px;display:inline-block;border-radius:2px;}
-table.mini th, table.mini td{font-size:12px;padding:3px 6px;}
-table.mini{width:100%;}
+table.mini th, table.mini td{font-size:12px;padding:3px 6px;white-space:normal;}
+table.mini{width:100%;table-layout:fixed;}
+table.mini th, table.mini td{overflow-wrap:anywhere;}
+table.mini th:last-child, table.mini td:last-child{width:30%;}
 table.mini td:last-child, table.mini th:last-child{text-align:right;}
 .sumtext{margin:4px 0;font-size:14px;}
 .sub{margin:8px 0 2px 0;font-size:14px;font-weight:600;}
