@@ -61,7 +61,6 @@ def parse_md(path: Path):
 
     title = path.stem
     meta = []
-    summary_lines = []
     totals_table_html = ""
     data_headers = []
     data_rows = []
@@ -73,26 +72,56 @@ def parse_md(path: Path):
             title = m.group(1).strip()
             break
 
-    # meta lines (- Key: Value) near top
+    # meta lines (- Key: Value) — только в шапке, до первого "## "
     for line in lines:
+        if re.match(r"^##\s+", line):
+            break
         m = re.match(r"^-\s+(.+?)\s*$", line)
         if m:
             meta.append(m.group(1).strip())
 
-    # capture "## Сводка..." / "## Сводные..." section text (plain lines, not tables)
+    # capture "## Сводка..." / "## Сводные..." section: paragraphs, lists, subheads, tables
     in_summary = False
+    summary_heading = ""
+    summary_blocks = []
+    cur_table = []
+
+    def flush_summary_table():
+        nonlocal cur_table
+        if cur_table:
+            html = md_table_to_html(cur_table)
+            if html:
+                summary_blocks.append({"type": "table", "html": html})
+            cur_table = []
+
     for line in lines:
         if re.match(r"^##\s+(Сводка|Сводн)", line, re.IGNORECASE):
             in_summary = True
+            summary_heading = re.sub(r"^##\s+", "", line).strip()
             continue
-        if in_summary:
-            if re.match(r"^##\s+", line):
-                in_summary = False
-                continue
-            if line.strip().startswith("|"):
-                continue
-            if line.strip():
-                summary_lines.append(line.strip())
+        if not in_summary:
+            continue
+        if re.match(r"^##\s+", line):
+            flush_summary_table()
+            in_summary = False
+            continue
+        s = line.strip()
+        if s.startswith("|"):
+            cur_table.append(line)
+            continue
+        flush_summary_table()
+        if not s:
+            continue
+        m = re.match(r"^#{3,}\s+(.+)$", s)
+        if m:
+            summary_blocks.append({"type": "h", "text": m.group(1).strip()})
+            continue
+        m = re.match(r"^[-*]\s+(.+)$", s)
+        if m:
+            summary_blocks.append({"type": "li", "text": m.group(1).strip()})
+            continue
+        summary_blocks.append({"type": "p", "text": s})
+    flush_summary_table()
 
     # capture "## Итого по колонкам" as a small table (rendered above chart)
     in_totals = False
@@ -151,7 +180,8 @@ def parse_md(path: Path):
     return {
         "title": title,
         "meta": meta,
-        "summary_lines": summary_lines,
+        "summary_heading": summary_heading,
+        "summary_blocks": summary_blocks,
         "totals_table_html": totals_table_html,
         "headers": data_headers,
         "rows": data_rows,
@@ -231,6 +261,40 @@ def escape_html(s: str) -> str:
         .replace(">", "&gt;")
         .replace('"', "&quot;")
     )
+
+
+def inline_md(s: str) -> str:
+    """Минимальный инлайновый markdown: **жирный**, *курсив*, `код`."""
+    t = escape_html(s)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
+    t = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<em>\1</em>", t)
+    t = re.sub(r"`(.+?)`", r"<code>\1</code>", t)
+    return t
+
+
+def render_summary_blocks(blocks):
+    out = []
+    in_ul = False
+    for b in blocks:
+        t = b.get("type")
+        if t == "li":
+            if not in_ul:
+                out.append("<ul class='sumlist'>")
+                in_ul = True
+            out.append(f"<li>{inline_md(b.get('text', ''))}</li>")
+            continue
+        if in_ul:
+            out.append("</ul>")
+            in_ul = False
+        if t == "h":
+            out.append(f"<div class='sub'>{inline_md(b.get('text', ''))}</div>")
+        elif t == "table":
+            out.append(b.get("html", ""))
+        else:
+            out.append(f"<p class='sumtext'>{inline_md(b.get('text', ''))}</p>")
+    if in_ul:
+        out.append("</ul>")
+    return "".join(out)
 
 
 def detect_scale(rows, numeric_col_indexes, forced="auto"):
@@ -353,7 +417,6 @@ def format_num(v):
 def render_html(parsed, data, window_days=90):
     title = parsed["title"]
     meta = parsed["meta"]
-    summary = " ".join(parsed["summary_lines"]).strip()
     totals_html = parsed["totals_table_html"]
     source_name = parsed["source_name"]
 
@@ -385,8 +448,17 @@ def render_html(parsed, data, window_days=90):
         )
     thead_html = "<tr>" + "".join(ths) + "</tr>"
 
-    # summary block
-    summary_html = f"<div class='meta'><b>Сводка:</b> {escape_html(summary)}</div>" if summary else ""
+    # summary block: paragraphs / lists / subheads / tables from the "## Сводка" section
+    summary_heading = parsed.get("summary_heading") or "Сводка"
+    summary_blocks = parsed.get("summary_blocks") or []
+    summary_block = ""
+    if summary_blocks:
+        summary_block = (
+            "<div class='card' style='margin:0 16px 10px 16px;max-width:calc(100% - 720px);'>"
+            f"<div class='note' style='margin:0 0 6px 0;'><b>{escape_html(summary_heading)}</b></div>"
+            + render_summary_blocks(summary_blocks) +
+            "</div>"
+        )
 
     # totals block (prefer explicit table from md, else computed inline)
     if totals_html:
@@ -422,7 +494,7 @@ def render_html(parsed, data, window_days=90):
 <title>{escape_html(title)}</title>
 <style>
 body{{margin:0;background:#f3f3f3;font-family:Segoe UI,Arial,sans-serif;color:#222;}}
-#toptext{{padding:10px 16px 6px 16px;max-width:58%;}}
+#toptext{{padding:10px 16px 6px 16px;max-width:calc(100% - 720px);}}
 h1{{margin:0 0 6px 0;font-size:28px;font-weight:700;}}
 h2{{margin:6px 0 4px 0;font-size:20px;font-weight:700;}}
 .meta{{font-size:14px;margin:2px 0;}}
@@ -453,8 +525,15 @@ th label{{cursor:pointer;user-select:none;font-weight:600;}}
 .legend label{{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none;}}
 .sw{{width:14px;height:3px;display:inline-block;border-radius:2px;}}
 table.mini th, table.mini td{{font-size:12px;padding:3px 6px;}}
-@media (max-width:1500px){{
+table.mini{{width:100%;}}
+table.mini td:last-child, table.mini th:last-child{{text-align:right;}}
+.sumtext{{margin:4px 0;font-size:14px;}}
+.sub{{margin:8px 0 2px 0;font-size:14px;font-weight:600;}}
+.sumlist{{margin:4px 0 4px 20px;padding:0;font-size:14px;}}
+.sumlist li{{margin:1px 0;}}
+@media (max-width:1200px){{
   #toptext{{max-width:100%;}}
+  .card{{max-width:100% !important;}}
   .colt{{position:static;width:auto;max-height:35vh;margin:10px 16px;}}
   .yaxis{{position:static;}}
 }}
@@ -465,8 +544,9 @@ table.mini th, table.mini td{{font-size:12px;padding:3px 6px;}}
   <h1>{escape_html(title)}</h1>
   {meta_html}
   {source_html}
-  {summary_html}
 </div>
+
+{summary_block}
 
 {totals_block}
 
