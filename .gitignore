@@ -1,0 +1,21 @@
+# OpenCode и локальные инструкции
+.opencode/
+AGENTS.md
+
+# Временные файлы
+tmp/
+
+# Внутренние заметки и старые материалы
+docs/
+README.old.md
+profile-about.md
+
+# Черновики в корне (название, требования, текст для README)
+/*.txt
+
+# Системный и рабочий мусор
+__pycache__/
+*.py[cod]
+Thumbs.db
+desktop.ini
+~$*

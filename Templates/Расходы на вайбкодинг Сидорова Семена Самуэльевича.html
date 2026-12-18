@@ -1,0 +1,780 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Расходы на вайбкодинг: Сидоров Семен Самуэльевич</title>
+<style>
+body{margin:0;background:#f3f3f3;font-family:Segoe UI,Arial,sans-serif;color:#222;}
+#toptext{padding:10px 16px 6px 16px;max-width:58%;}
+h1{margin:0 0 6px 0;font-size:28px;font-weight:700;}
+h2{margin:6px 0 4px 0;font-size:20px;font-weight:700;}
+.meta{font-size:14px;margin:2px 0;}
+.note{font-size:13px;margin:6px 0;color:#444;}
+
+.colg{position:relative;padding:0 16px 12px 16px;}
+.gwrap{display:flex;align-items:flex-start;max-width:100%;position:relative;}
+.yaxis{width:72px;flex:0 0 72px;position:sticky;left:0;z-index:4;background:#f3f3f3;}
+.gchart{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;border:1px solid #ddd;background:#fff;}
+.visor-shell{position:absolute;top:0;bottom:0;left:72px;right:0;pointer-events:none;}
+.visor{position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(0,0,0,.55);z-index:5;}
+.visor-mark{position:absolute;top:0;left:50%;transform:translateX(-50%);width:14px;height:14px;background:#a020f0;border-radius:50%;z-index:6;}
+.vlabel{position:absolute;top:20px;left:50%;transform:translateX(-50%);background:rgba(160,32,240,.92);color:#fff;font:12px sans-serif;padding:2px 8px;border-radius:4px;white-space:nowrap;z-index:6;pointer-events:none;}
+#gc{display:block;}
+#yaxis{display:block;}
+.gbar{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#555;}
+.ghint{color:#777;}
+#status{font-size:12px;color:#777;margin:4px 0;}
+
+.colt{position:fixed;right:16px;top:10px;width:684px;overflow:auto;border:1px solid #ccc;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);z-index:10;}
+table{border-collapse:collapse;font-size:12px;width:100%;}
+th,td{border:1px solid #ccc;padding:3px 6px;text-align:right;white-space:nowrap;}
+thead th{background:#e6e6e6;position:sticky;top:0;z-index:2;box-shadow:0 1px 0 #bbb;}
+td:first-child, th:first-child{text-align:left;}
+tr.active td{background:#ffe9a8 !important;}
+tr.active td:first-child{box-shadow:inset 3px 0 0 #f0a000;}
+th label{cursor:pointer;user-select:none;font-weight:600;}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0 6px 0;font-size:12px;}
+.legend label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none;}
+.sw{width:14px;height:3px;display:inline-block;border-radius:2px;}
+
+@media (max-width:1500px){
+  #toptext{max-width:100%;}
+  .colt{position:static;width:auto;max-height:35vh;margin:10px 16px;}
+  .yaxis{position:static;}
+}
+</style>
+</head>
+<body>
+<div id="toptext">
+  <h1>Расходы на вайбкодинг: Сидоров Семен Самуэльевич</h1>
+  <div class="meta">Период: 01.01.2025 - 31.12.2025 &nbsp; Записей: 365</div>
+  <div class="meta">Интернет: 1 200 ₽ (30-го числа). Я.Телемост: 1 600 ₽ (15-го числа).</div>
+  <div class="meta">Модели: в день не больше 3. Американские 0–1 000 ₽, китайские 0–200 ₽. Воскресенье — отдых, среда — спад 50%.</div>
+  <div class="meta"><b>Инфраст.</b> — накопленный итог (Интернет + Телемост). <b>Модели</b> — накопленный итог по всем моделям.</div>
+</div>
+
+<div class="colg" style="padding-bottom:0;">
+  <div class="note" style="margin-top:0;">
+    <b>Итого по колонкам:</b>
+    Интернет 13 200 ₽ · Я.Телемост 19 200 ₽ · ClaudeOpus 33 000 ₽ · Astra 34 800 ₽ · DeepSeek 6 360 ₽ · GLM 7 750 ₽ · Kimi 6 490 ₽ · Qwen 6 440 ₽ ·
+    Инфраст. (на 31.12.2025) 32 400 ₽ · Модели (на 31.12.2025) 94 840 ₽.
+  </div>
+</div>
+
+<div class="colg">
+  <h2>График</h2>
+  <div class="legend" id="legend"></div>
+  <div class="note">Масштаб по Y — логарифмический (автовыбор: отрицательные значения есть → линейный; только положительные → логарифмический, если max/min<sub>ненул.</sub> &gt; 50, иначе линейный). В окне 90 дней, остальное — прокрутка. Красный визир — центр окна; таблица справа синхронизируется по дате.</div>
+  <div class="gwrap">
+    <div class="yaxis"><canvas id="yaxis"></canvas></div>
+    <div class="gchart" id="gchart"><canvas id="gc"></canvas></div>
+    <div class="visor-shell"><div class="visor-mark"></div><div class="visor" id="visor"></div><div class="vlabel" id="vlabel"></div></div>
+  </div>
+  <div class="gbar"><span class="ghint">Горизонтальная прокрутка · в окне = 90 дней · ось Y слева фиксирована</span></div>
+  <div id="status">...</div>
+</div>
+
+<div id="tbox" class="colt"><table>
+  <thead><tr>
+    <th>Дата</th>
+    <th><label><input type="checkbox" class="tcol" data-col="internet" checked> Интернет</label></th>
+    <th><label><input type="checkbox" class="tcol" data-col="telemost" checked> Я.Телемост</label></th>
+    <th><label><input type="checkbox" class="tcol" data-col="ClaudeOpus" checked> ClaudeOpus</label></th>
+    <th><label><input type="checkbox" class="tcol" data-col="Astra" checked> Astra</label></th>
+    <th><label><input type="checkbox" class="tcol" data-col="DeepSeek" checked> DeepSeek</label></th>
+    <th><label><input type="checkbox" class="tcol" data-col="GLM" checked> GLM</label></th>
+    <th><label><input type="checkbox" class="tcol" data-col="Kimi" checked> Kimi</label></th>
+    <th><label><input type="checkbox" class="tcol" data-col="Qwen" checked> Qwen</label></th>
+    <th><label><input type="checkbox" class="tcol" data-col="infra" checked> Инфраст.</label></th>
+    <th><label><input type="checkbox" class="tcol" data-col="models_cum" checked> Модели</label></th>
+  </tr></thead>
+  <tbody id="tb"></tbody>
+</table></div>
+
+<script>
+const DATA = [
+["01.01.2025", 0, 0, 0, 0, 20, 0, 0, 0, 0, 20],
+["02.01.2025", 0, 0, 300, 0, 0, 0, 0, 0, 0, 320],
+["03.01.2025", 0, 0, 0, 0, 0, 0, 160, 0, 0, 480],
+["04.01.2025", 0, 0, 0, 0, 0, 0, 160, 0, 0, 640],
+["05.01.2025", 0, 0, 0, 0, 0, 0, 0, 0, 0, 640],
+["06.01.2025", 0, 0, 30, 0, 130, 0, 0, 0, 0, 800],
+["07.01.2025", 0, 0, 0, 520, 0, 0, 0, 0, 0, 1320],
+["08.01.2025", 0, 0, 0, 160, 0, 40, 0, 0, 0, 1520],
+["09.01.2025", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1520],
+["10.01.2025", 0, 0, 0, 0, 120, 0, 50, 0, 0, 1690],
+["11.01.2025", 0, 0, 80, 0, 0, 0, 0, 0, 0, 1770],
+["12.01.2025", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1770],
+["13.01.2025", 0, 0, 0, 0, 0, 0, 150, 110, 0, 2030],
+["14.01.2025", 0, 0, 860, 0, 0, 0, 0, 180, 0, 3070],
+["15.01.2025", 0, 1600, 0, 0, 0, 0, 0, 40, 1600, 3110],
+["16.01.2025", 0, 0, 470, 0, 0, 0, 20, 0, 1600, 3600],
+["17.01.2025", 0, 0, 640, 0, 200, 0, 110, 0, 1600, 4550],
+["18.01.2025", 0, 0, 850, 0, 200, 0, 0, 100, 1600, 5700],
+["19.01.2025", 0, 0, 0, 0, 0, 0, 0, 0, 1600, 5700],
+["20.01.2025", 0, 0, 0, 0, 0, 0, 60, 60, 1600, 5820],
+["21.01.2025", 0, 0, 0, 820, 0, 200, 0, 0, 1600, 6840],
+["22.01.2025", 0, 0, 0, 0, 0, 0, 0, 0, 1600, 6840],
+["23.01.2025", 0, 0, 650, 0, 0, 190, 0, 10, 1600, 7690],
+["24.01.2025", 0, 0, 0, 0, 0, 30, 0, 0, 1600, 7720],
+["25.01.2025", 0, 0, 0, 0, 0, 0, 140, 0, 1600, 7860],
+["26.01.2025", 0, 0, 0, 0, 0, 0, 0, 0, 1600, 7860],
+["27.01.2025", 0, 0, 840, 0, 0, 180, 0, 0, 1600, 8880],
+["28.01.2025", 0, 0, 0, 540, 20, 0, 0, 0, 1600, 9440],
+["29.01.2025", 0, 0, 0, 0, 0, 0, 0, 0, 1600, 9440],
+["30.01.2025", 1200, 0, 0, 0, 190, 0, 0, 0, 2800, 9630],
+["31.01.2025", 0, 0, 60, 0, 0, 0, 0, 0, 2800, 9690],
+["01.02.2025", 0, 0, 10, 720, 0, 0, 0, 0, 2800, 10420],
+["02.02.2025", 0, 0, 0, 0, 0, 0, 0, 0, 2800, 10420],
+["03.02.2025", 0, 0, 0, 0, 0, 0, 0, 120, 2800, 10540],
+["04.02.2025", 0, 0, 0, 0, 0, 0, 0, 0, 2800, 10540],
+["05.02.2025", 0, 0, 0, 0, 0, 0, 0, 0, 2800, 10540],
+["06.02.2025", 0, 0, 0, 240, 0, 0, 0, 0, 2800, 10780],
+["07.02.2025", 0, 0, 160, 0, 0, 0, 0, 0, 2800, 10940],
+["08.02.2025", 0, 0, 50, 0, 0, 0, 0, 0, 2800, 10990],
+["09.02.2025", 0, 0, 0, 0, 0, 0, 0, 0, 2800, 10990],
+["10.02.2025", 0, 0, 0, 990, 0, 180, 150, 0, 2800, 12310],
+["11.02.2025", 0, 0, 0, 0, 0, 130, 0, 70, 2800, 12510],
+["12.02.2025", 0, 0, 240, 0, 0, 0, 0, 0, 2800, 12750],
+["13.02.2025", 0, 0, 0, 0, 70, 0, 70, 0, 2800, 12890],
+["14.02.2025", 0, 0, 0, 20, 0, 0, 0, 0, 2800, 12910],
+["15.02.2025", 0, 1600, 20, 0, 0, 0, 0, 190, 4400, 13120],
+["16.02.2025", 0, 0, 0, 0, 0, 0, 0, 0, 4400, 13120],
+["17.02.2025", 0, 0, 0, 0, 0, 0, 0, 0, 4400, 13120],
+["18.02.2025", 0, 0, 0, 0, 0, 0, 0, 0, 4400, 13120],
+["19.02.2025", 0, 0, 0, 40, 0, 0, 80, 0, 4400, 13240],
+["20.02.2025", 0, 0, 680, 970, 0, 0, 0, 0, 4400, 14890],
+["21.02.2025", 0, 0, 0, 0, 0, 120, 0, 0, 4400, 15010],
+["22.02.2025", 0, 0, 0, 440, 0, 170, 0, 0, 4400, 15620],
+["23.02.2025", 0, 0, 0, 0, 0, 0, 0, 0, 4400, 15620],
+["24.02.2025", 0, 0, 330, 0, 130, 0, 0, 0, 4400, 16080],
+["25.02.2025", 0, 0, 0, 790, 0, 0, 0, 0, 4400, 16870],
+["26.02.2025", 0, 0, 0, 0, 0, 0, 0, 0, 4400, 16870],
+["27.02.2025", 0, 0, 0, 0, 0, 0, 0, 170, 4400, 17040],
+["28.02.2025", 0, 0, 0, 0, 0, 0, 0, 200, 4400, 17240],
+["01.03.2025", 0, 0, 0, 0, 0, 140, 130, 0, 4400, 17510],
+["02.03.2025", 0, 0, 0, 0, 0, 0, 0, 0, 4400, 17510],
+["03.03.2025", 0, 0, 0, 0, 100, 0, 0, 0, 4400, 17610],
+["04.03.2025", 0, 0, 100, 0, 170, 0, 70, 0, 4400, 17950],
+["05.03.2025", 0, 0, 0, 0, 0, 0, 0, 0, 4400, 17950],
+["06.03.2025", 0, 0, 0, 0, 0, 0, 0, 10, 4400, 17960],
+["07.03.2025", 0, 0, 0, 0, 0, 0, 160, 0, 4400, 18120],
+["08.03.2025", 0, 0, 0, 0, 0, 0, 140, 10, 4400, 18270],
+["09.03.2025", 0, 0, 0, 0, 0, 0, 0, 0, 4400, 18270],
+["10.03.2025", 0, 0, 0, 0, 0, 0, 0, 0, 4400, 18270],
+["11.03.2025", 0, 0, 710, 0, 0, 0, 160, 0, 4400, 19140],
+["12.03.2025", 0, 0, 0, 0, 20, 0, 0, 0, 4400, 19160],
+["13.03.2025", 0, 0, 530, 0, 170, 0, 0, 0, 4400, 19860],
+["14.03.2025", 0, 0, 0, 0, 0, 180, 20, 0, 4400, 20060],
+["15.03.2025", 0, 1600, 0, 0, 120, 0, 0, 0, 6000, 20180],
+["16.03.2025", 0, 0, 0, 0, 0, 0, 0, 0, 6000, 20180],
+["17.03.2025", 0, 0, 460, 0, 0, 0, 0, 10, 6000, 20650],
+["18.03.2025", 0, 0, 0, 410, 0, 140, 0, 0, 6000, 21200],
+["19.03.2025", 0, 0, 0, 0, 0, 20, 0, 0, 6000, 21220],
+["20.03.2025", 0, 0, 0, 0, 0, 0, 0, 0, 6000, 21220],
+["21.03.2025", 0, 0, 840, 0, 150, 0, 0, 0, 6000, 22210],
+["22.03.2025", 0, 0, 560, 50, 0, 0, 0, 20, 6000, 22840],
+["23.03.2025", 0, 0, 0, 0, 0, 0, 0, 0, 6000, 22840],
+["24.03.2025", 0, 0, 490, 0, 0, 190, 0, 40, 6000, 23560],
+["25.03.2025", 0, 0, 0, 0, 0, 0, 200, 0, 6000, 23760],
+["26.03.2025", 0, 0, 0, 0, 60, 0, 0, 0, 6000, 23820],
+["27.03.2025", 0, 0, 0, 0, 0, 150, 0, 0, 6000, 23970],
+["28.03.2025", 0, 0, 0, 0, 0, 0, 100, 0, 6000, 24070],
+["29.03.2025", 0, 0, 0, 710, 0, 0, 100, 0, 6000, 24880],
+["30.03.2025", 1200, 0, 0, 0, 0, 0, 0, 0, 7200, 24880],
+["31.03.2025", 0, 0, 0, 0, 0, 0, 0, 0, 7200, 24880],
+["01.04.2025", 0, 0, 0, 0, 170, 0, 0, 160, 7200, 25210],
+["02.04.2025", 0, 0, 0, 0, 0, 0, 0, 0, 7200, 25210],
+["03.04.2025", 0, 0, 0, 660, 50, 200, 0, 0, 7200, 26120],
+["04.04.2025", 0, 0, 0, 960, 0, 0, 0, 0, 7200, 27080],
+["05.04.2025", 0, 0, 0, 0, 0, 0, 0, 40, 7200, 27120],
+["06.04.2025", 0, 0, 0, 0, 0, 0, 0, 0, 7200, 27120],
+["07.04.2025", 0, 0, 0, 0, 0, 80, 70, 0, 7200, 27270],
+["08.04.2025", 0, 0, 0, 0, 0, 0, 0, 20, 7200, 27290],
+["09.04.2025", 0, 0, 0, 0, 0, 0, 0, 10, 7200, 27300],
+["10.04.2025", 0, 0, 0, 990, 0, 0, 0, 0, 7200, 28290],
+["11.04.2025", 0, 0, 0, 0, 0, 0, 0, 0, 7200, 28290],
+["12.04.2025", 0, 0, 0, 0, 0, 110, 0, 0, 7200, 28400],
+["13.04.2025", 0, 0, 0, 0, 0, 0, 0, 0, 7200, 28400],
+["14.04.2025", 0, 0, 0, 0, 0, 100, 180, 0, 7200, 28680],
+["15.04.2025", 0, 1600, 480, 0, 100, 120, 0, 0, 8800, 29380],
+["16.04.2025", 0, 0, 0, 0, 0, 70, 0, 60, 8800, 29510],
+["17.04.2025", 0, 0, 310, 0, 150, 0, 0, 0, 8800, 29970],
+["18.04.2025", 0, 0, 0, 0, 0, 170, 140, 0, 8800, 30280],
+["19.04.2025", 0, 0, 0, 0, 170, 100, 0, 0, 8800, 30550],
+["20.04.2025", 0, 0, 0, 0, 0, 0, 0, 0, 8800, 30550],
+["21.04.2025", 0, 0, 360, 0, 0, 0, 0, 0, 8800, 30910],
+["22.04.2025", 0, 0, 460, 0, 0, 0, 0, 0, 8800, 31370],
+["23.04.2025", 0, 0, 0, 80, 0, 0, 0, 0, 8800, 31450],
+["24.04.2025", 0, 0, 0, 0, 0, 0, 0, 0, 8800, 31450],
+["25.04.2025", 0, 0, 0, 0, 20, 0, 0, 170, 8800, 31640],
+["26.04.2025", 0, 0, 0, 180, 0, 0, 0, 0, 8800, 31820],
+["27.04.2025", 0, 0, 0, 0, 0, 0, 0, 0, 8800, 31820],
+["28.04.2025", 0, 0, 0, 0, 0, 0, 0, 10, 8800, 31830],
+["29.04.2025", 0, 0, 520, 0, 0, 0, 0, 0, 8800, 32350],
+["30.04.2025", 1200, 0, 0, 100, 0, 0, 0, 0, 10000, 32450],
+["01.05.2025", 0, 0, 110, 0, 0, 0, 120, 0, 10000, 32680],
+["02.05.2025", 0, 0, 30, 0, 0, 20, 0, 0, 10000, 32730],
+["03.05.2025", 0, 0, 0, 0, 0, 0, 0, 0, 10000, 32730],
+["04.05.2025", 0, 0, 0, 0, 0, 0, 0, 0, 10000, 32730],
+["05.05.2025", 0, 0, 0, 0, 0, 70, 0, 0, 10000, 32800],
+["06.05.2025", 0, 0, 890, 0, 0, 0, 0, 0, 10000, 33690],
+["07.05.2025", 0, 0, 0, 0, 0, 0, 0, 0, 10000, 33690],
+["08.05.2025", 0, 0, 0, 600, 0, 0, 0, 0, 10000, 34290],
+["09.05.2025", 0, 0, 850, 570, 0, 0, 0, 40, 10000, 35750],
+["10.05.2025", 0, 0, 0, 0, 80, 0, 0, 10, 10000, 35840],
+["11.05.2025", 0, 0, 0, 0, 0, 0, 0, 0, 10000, 35840],
+["12.05.2025", 0, 0, 190, 0, 0, 0, 130, 0, 10000, 36160],
+["13.05.2025", 0, 0, 0, 0, 0, 180, 0, 0, 10000, 36340],
+["14.05.2025", 0, 0, 0, 60, 0, 0, 0, 0, 10000, 36400],
+["15.05.2025", 0, 1600, 0, 0, 0, 180, 0, 100, 11600, 36680],
+["16.05.2025", 0, 0, 170, 0, 30, 0, 0, 0, 11600, 36880],
+["17.05.2025", 0, 0, 0, 820, 130, 0, 0, 0, 11600, 37830],
+["18.05.2025", 0, 0, 0, 0, 0, 0, 0, 0, 11600, 37830],
+["19.05.2025", 0, 0, 0, 0, 90, 0, 190, 120, 11600, 38230],
+["20.05.2025", 0, 0, 40, 0, 0, 0, 0, 0, 11600, 38270],
+["21.05.2025", 0, 0, 0, 0, 0, 0, 0, 0, 11600, 38270],
+["22.05.2025", 0, 0, 970, 430, 0, 0, 20, 0, 11600, 39690],
+["23.05.2025", 0, 0, 0, 0, 0, 0, 0, 170, 11600, 39860],
+["24.05.2025", 0, 0, 0, 730, 0, 60, 200, 0, 11600, 40850],
+["25.05.2025", 0, 0, 0, 0, 0, 0, 0, 0, 11600, 40850],
+["26.05.2025", 0, 0, 0, 950, 0, 0, 0, 0, 11600, 41800],
+["27.05.2025", 0, 0, 500, 0, 150, 0, 0, 0, 11600, 42450],
+["28.05.2025", 0, 0, 0, 480, 0, 0, 0, 0, 11600, 42930],
+["29.05.2025", 0, 0, 0, 0, 0, 40, 0, 0, 11600, 42970],
+["30.05.2025", 1200, 0, 50, 0, 0, 0, 0, 0, 12800, 43020],
+["31.05.2025", 0, 0, 0, 0, 120, 0, 0, 0, 12800, 43140],
+["01.06.2025", 0, 0, 0, 0, 0, 0, 0, 0, 12800, 43140],
+["02.06.2025", 0, 0, 0, 0, 0, 130, 0, 0, 12800, 43270],
+["03.06.2025", 0, 0, 0, 0, 0, 0, 0, 0, 12800, 43270],
+["04.06.2025", 0, 0, 0, 0, 0, 0, 0, 0, 12800, 43270],
+["05.06.2025", 0, 0, 140, 0, 0, 90, 10, 0, 12800, 43510],
+["06.06.2025", 0, 0, 0, 110, 0, 0, 0, 0, 12800, 43620],
+["07.06.2025", 0, 0, 0, 0, 80, 0, 190, 0, 12800, 43890],
+["08.06.2025", 0, 0, 0, 0, 0, 0, 0, 0, 12800, 43890],
+["09.06.2025", 0, 0, 20, 0, 40, 0, 70, 0, 12800, 44020],
+["10.06.2025", 0, 0, 0, 420, 0, 0, 0, 0, 12800, 44440],
+["11.06.2025", 0, 0, 0, 0, 0, 0, 0, 0, 12800, 44440],
+["12.06.2025", 0, 0, 0, 0, 0, 0, 0, 0, 12800, 44440],
+["13.06.2025", 0, 0, 0, 820, 0, 180, 0, 0, 12800, 45440],
+["14.06.2025", 0, 0, 720, 0, 0, 0, 0, 180, 12800, 46340],
+["15.06.2025", 0, 1600, 0, 0, 0, 0, 0, 0, 14400, 46340],
+["16.06.2025", 0, 0, 0, 0, 0, 50, 0, 0, 14400, 46390],
+["17.06.2025", 0, 0, 320, 940, 0, 0, 0, 0, 14400, 47650],
+["18.06.2025", 0, 0, 0, 0, 40, 0, 0, 0, 14400, 47690],
+["19.06.2025", 0, 0, 0, 0, 0, 0, 120, 0, 14400, 47810],
+["20.06.2025", 0, 0, 0, 0, 30, 170, 30, 0, 14400, 48040],
+["21.06.2025", 0, 0, 600, 0, 0, 0, 10, 0, 14400, 48650],
+["22.06.2025", 0, 0, 0, 0, 0, 0, 0, 0, 14400, 48650],
+["23.06.2025", 0, 0, 0, 0, 0, 0, 0, 0, 14400, 48650],
+["24.06.2025", 0, 0, 0, 0, 0, 70, 0, 0, 14400, 48720],
+["25.06.2025", 0, 0, 0, 350, 0, 0, 0, 0, 14400, 49070],
+["26.06.2025", 0, 0, 0, 830, 0, 20, 0, 0, 14400, 49920],
+["27.06.2025", 0, 0, 0, 0, 0, 0, 60, 200, 14400, 50180],
+["28.06.2025", 0, 0, 0, 0, 0, 180, 0, 100, 14400, 50460],
+["29.06.2025", 0, 0, 0, 0, 0, 0, 0, 0, 14400, 50460],
+["30.06.2025", 1200, 0, 400, 640, 0, 0, 0, 50, 15600, 51550],
+["01.07.2025", 0, 0, 540, 820, 0, 0, 0, 150, 15600, 53060],
+["02.07.2025", 0, 0, 0, 0, 0, 0, 80, 60, 15600, 53200],
+["03.07.2025", 0, 0, 0, 980, 0, 0, 0, 80, 15600, 54260],
+["04.07.2025", 0, 0, 0, 920, 0, 0, 0, 0, 15600, 55180],
+["05.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 15600, 55180],
+["06.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 15600, 55180],
+["07.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 15600, 55180],
+["08.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 15600, 55180],
+["09.07.2025", 0, 0, 0, 0, 50, 0, 0, 0, 15600, 55230],
+["10.07.2025", 0, 0, 0, 0, 0, 0, 60, 0, 15600, 55290],
+["11.07.2025", 0, 0, 870, 0, 0, 100, 0, 0, 15600, 56260],
+["12.07.2025", 0, 0, 0, 0, 0, 60, 0, 0, 15600, 56320],
+["13.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 15600, 56320],
+["14.07.2025", 0, 0, 0, 0, 0, 0, 0, 170, 15600, 56490],
+["15.07.2025", 0, 1600, 0, 0, 0, 0, 0, 0, 17200, 56490],
+["16.07.2025", 0, 0, 0, 160, 0, 0, 0, 0, 17200, 56650],
+["17.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 17200, 56650],
+["18.07.2025", 0, 0, 840, 0, 70, 0, 0, 0, 17200, 57560],
+["19.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 17200, 57560],
+["20.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 17200, 57560],
+["21.07.2025", 0, 0, 0, 320, 0, 20, 0, 0, 17200, 57900],
+["22.07.2025", 0, 0, 0, 0, 170, 70, 0, 80, 17200, 58220],
+["23.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 17200, 58220],
+["24.07.2025", 0, 0, 0, 0, 20, 0, 0, 50, 17200, 58290],
+["25.07.2025", 0, 0, 490, 0, 0, 30, 0, 130, 17200, 58940],
+["26.07.2025", 0, 0, 0, 0, 200, 170, 0, 0, 17200, 59310],
+["27.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 17200, 59310],
+["28.07.2025", 0, 0, 0, 0, 0, 0, 0, 0, 17200, 59310],
+["29.07.2025", 0, 0, 0, 0, 170, 60, 0, 0, 17200, 59540],
+["30.07.2025", 1200, 0, 0, 0, 0, 0, 90, 0, 18400, 59630],
+["31.07.2025", 0, 0, 0, 10, 0, 0, 0, 0, 18400, 59640],
+["01.08.2025", 0, 0, 0, 0, 0, 10, 0, 0, 18400, 59650],
+["02.08.2025", 0, 0, 0, 0, 0, 0, 0, 100, 18400, 59750],
+["03.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 18400, 59750],
+["04.08.2025", 0, 0, 0, 0, 20, 0, 0, 0, 18400, 59770],
+["05.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 18400, 59770],
+["06.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 18400, 59770],
+["07.08.2025", 0, 0, 0, 520, 0, 70, 0, 0, 18400, 60360],
+["08.08.2025", 0, 0, 0, 470, 130, 170, 0, 0, 18400, 61130],
+["09.08.2025", 0, 0, 0, 0, 0, 0, 0, 100, 18400, 61230],
+["10.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 18400, 61230],
+["11.08.2025", 0, 0, 0, 0, 0, 0, 0, 110, 18400, 61340],
+["12.08.2025", 0, 0, 0, 0, 0, 0, 50, 110, 18400, 61500],
+["13.08.2025", 0, 0, 480, 0, 0, 0, 0, 0, 18400, 61980],
+["14.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 18400, 61980],
+["15.08.2025", 0, 1600, 0, 350, 90, 0, 0, 0, 20000, 62420],
+["16.08.2025", 0, 0, 0, 0, 0, 140, 0, 0, 20000, 62560],
+["17.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 20000, 62560],
+["18.08.2025", 0, 0, 0, 560, 200, 0, 0, 0, 20000, 63320],
+["19.08.2025", 0, 0, 0, 0, 0, 0, 20, 0, 20000, 63340],
+["20.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 20000, 63340],
+["21.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 20000, 63340],
+["22.08.2025", 0, 0, 0, 0, 0, 50, 0, 0, 20000, 63390],
+["23.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 20000, 63390],
+["24.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 20000, 63390],
+["25.08.2025", 0, 0, 610, 0, 0, 0, 180, 0, 20000, 64180],
+["26.08.2025", 0, 0, 0, 0, 0, 0, 0, 50, 20000, 64230],
+["27.08.2025", 0, 0, 0, 60, 0, 0, 0, 0, 20000, 64290],
+["28.08.2025", 0, 0, 20, 710, 0, 130, 0, 0, 20000, 65150],
+["29.08.2025", 0, 0, 0, 0, 0, 0, 0, 200, 20000, 65350],
+["30.08.2025", 1200, 0, 660, 0, 0, 0, 0, 0, 21200, 66010],
+["31.08.2025", 0, 0, 0, 0, 0, 0, 0, 0, 21200, 66010],
+["01.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 21200, 66010],
+["02.09.2025", 0, 0, 0, 0, 0, 130, 120, 0, 21200, 66260],
+["03.09.2025", 0, 0, 290, 0, 0, 0, 0, 0, 21200, 66550],
+["04.09.2025", 0, 0, 0, 0, 0, 70, 0, 0, 21200, 66620],
+["05.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 21200, 66620],
+["06.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 21200, 66620],
+["07.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 21200, 66620],
+["08.09.2025", 0, 0, 0, 960, 0, 30, 0, 0, 21200, 67610],
+["09.09.2025", 0, 0, 740, 0, 0, 0, 0, 0, 21200, 68350],
+["10.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 21200, 68350],
+["11.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 21200, 68350],
+["12.09.2025", 0, 0, 490, 110, 0, 0, 0, 0, 21200, 68950],
+["13.09.2025", 0, 0, 260, 0, 0, 0, 0, 0, 21200, 69210],
+["14.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 21200, 69210],
+["15.09.2025", 0, 1600, 0, 0, 0, 80, 0, 0, 22800, 69290],
+["16.09.2025", 0, 0, 670, 0, 0, 0, 0, 0, 22800, 69960],
+["17.09.2025", 0, 0, 0, 0, 0, 60, 0, 0, 22800, 70020],
+["18.09.2025", 0, 0, 310, 110, 0, 0, 0, 0, 22800, 70440],
+["19.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 22800, 70440],
+["20.09.2025", 0, 0, 560, 0, 0, 0, 0, 0, 22800, 71000],
+["21.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 22800, 71000],
+["22.09.2025", 0, 0, 0, 0, 0, 0, 60, 0, 22800, 71060],
+["23.09.2025", 0, 0, 0, 0, 0, 130, 0, 0, 22800, 71190],
+["24.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 22800, 71190],
+["25.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 22800, 71190],
+["26.09.2025", 0, 0, 0, 970, 0, 0, 50, 40, 22800, 72250],
+["27.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 22800, 72250],
+["28.09.2025", 0, 0, 0, 0, 0, 0, 0, 0, 22800, 72250],
+["29.09.2025", 0, 0, 0, 0, 0, 0, 0, 50, 22800, 72300],
+["30.09.2025", 1200, 0, 0, 200, 40, 0, 0, 0, 24000, 72540],
+["01.10.2025", 0, 0, 0, 0, 0, 0, 0, 0, 24000, 72540],
+["02.10.2025", 0, 0, 40, 0, 0, 100, 0, 0, 24000, 72680],
+["03.10.2025", 0, 0, 0, 100, 0, 0, 0, 0, 24000, 72780],
+["04.10.2025", 0, 0, 0, 0, 0, 0, 140, 60, 24000, 72980],
+["05.10.2025", 0, 0, 0, 0, 0, 0, 0, 0, 24000, 72980],
+["06.10.2025", 0, 0, 380, 0, 0, 0, 0, 180, 24000, 73540],
+["07.10.2025", 0, 0, 0, 830, 0, 0, 0, 0, 24000, 74370],
+["08.10.2025", 0, 0, 160, 0, 80, 0, 0, 0, 24000, 74610],
+["09.10.2025", 0, 0, 0, 0, 0, 0, 0, 0, 24000, 74610],
+["10.10.2025", 0, 0, 180, 0, 0, 0, 0, 140, 24000, 74930],
+["11.10.2025", 0, 0, 160, 0, 0, 160, 0, 100, 24000, 75350],
+["12.10.2025", 0, 0, 0, 0, 0, 0, 0, 0, 24000, 75350],
+["13.10.2025", 0, 0, 0, 0, 0, 0, 0, 160, 24000, 75510],
+["14.10.2025", 0, 0, 70, 0, 60, 120, 0, 0, 24000, 75760],
+["15.10.2025", 0, 1600, 0, 20, 0, 0, 80, 0, 25600, 75860],
+["16.10.2025", 0, 0, 60, 0, 0, 50, 120, 0, 25600, 76090],
+["17.10.2025", 0, 0, 0, 550, 0, 80, 0, 70, 25600, 76790],
+["18.10.2025", 0, 0, 0, 0, 0, 0, 110, 0, 25600, 76900],
+["19.10.2025", 0, 0, 0, 0, 0, 0, 0, 0, 25600, 76900],
+["20.10.2025", 0, 0, 0, 0, 0, 0, 110, 0, 25600, 77010],
+["21.10.2025", 0, 0, 0, 0, 0, 0, 140, 40, 25600, 77190],
+["22.10.2025", 0, 0, 0, 0, 0, 0, 0, 0, 25600, 77190],
+["23.10.2025", 0, 0, 0, 480, 0, 0, 0, 150, 25600, 77820],
+["24.10.2025", 0, 0, 0, 0, 120, 0, 0, 0, 25600, 77940],
+["25.10.2025", 0, 0, 0, 0, 0, 0, 130, 0, 25600, 78070],
+["26.10.2025", 0, 0, 0, 0, 0, 0, 0, 0, 25600, 78070],
+["27.10.2025", 0, 0, 0, 0, 0, 0, 190, 0, 25600, 78260],
+["28.10.2025", 0, 0, 0, 0, 0, 0, 0, 0, 25600, 78260],
+["29.10.2025", 0, 0, 0, 0, 60, 0, 0, 0, 25600, 78320],
+["30.10.2025", 1200, 0, 0, 0, 0, 0, 60, 0, 26800, 78380],
+["31.10.2025", 0, 0, 20, 0, 0, 0, 120, 40, 26800, 78560],
+["01.11.2025", 0, 0, 0, 20, 0, 0, 0, 0, 26800, 78580],
+["02.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 26800, 78580],
+["03.11.2025", 0, 0, 0, 880, 200, 0, 0, 0, 26800, 79660],
+["04.11.2025", 0, 0, 0, 0, 0, 100, 0, 0, 26800, 79760],
+["05.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 26800, 79760],
+["06.11.2025", 0, 0, 0, 660, 0, 0, 120, 0, 26800, 80540],
+["07.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 26800, 80540],
+["08.11.2025", 0, 0, 0, 0, 150, 0, 0, 0, 26800, 80690],
+["09.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 26800, 80690],
+["10.11.2025", 0, 0, 0, 0, 0, 190, 0, 140, 26800, 81020],
+["11.11.2025", 0, 0, 0, 0, 60, 0, 160, 130, 26800, 81370],
+["12.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 26800, 81370],
+["13.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 26800, 81370],
+["14.11.2025", 0, 0, 0, 0, 0, 50, 0, 0, 26800, 81420],
+["15.11.2025", 0, 1600, 0, 0, 0, 60, 10, 0, 28400, 81490],
+["16.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 28400, 81490],
+["17.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 28400, 81490],
+["18.11.2025", 0, 0, 80, 560, 0, 110, 0, 0, 28400, 82240],
+["19.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 28400, 82240],
+["20.11.2025", 0, 0, 0, 0, 0, 0, 70, 0, 28400, 82310],
+["21.11.2025", 0, 0, 980, 0, 90, 0, 0, 0, 28400, 83380],
+["22.11.2025", 0, 0, 0, 0, 0, 40, 160, 0, 28400, 83580],
+["23.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 28400, 83580],
+["24.11.2025", 0, 0, 700, 0, 110, 0, 0, 150, 28400, 84540],
+["25.11.2025", 0, 0, 910, 0, 110, 0, 0, 0, 28400, 85560],
+["26.11.2025", 0, 0, 0, 0, 0, 0, 0, 0, 28400, 85560],
+["27.11.2025", 0, 0, 0, 0, 70, 0, 140, 0, 28400, 85770],
+["28.11.2025", 0, 0, 990, 0, 30, 0, 0, 0, 28400, 86790],
+["29.11.2025", 0, 0, 210, 0, 0, 0, 20, 170, 28400, 87190],
+["30.11.2025", 1200, 0, 0, 0, 0, 0, 0, 0, 29600, 87190],
+["01.12.2025", 0, 0, 0, 0, 0, 140, 0, 160, 29600, 87490],
+["02.12.2025", 0, 0, 0, 0, 120, 100, 0, 0, 29600, 87710],
+["03.12.2025", 0, 0, 0, 0, 0, 0, 0, 0, 29600, 87710],
+["04.12.2025", 0, 0, 0, 290, 70, 0, 40, 0, 29600, 88110],
+["05.12.2025", 0, 0, 140, 0, 0, 0, 0, 0, 29600, 88250],
+["06.12.2025", 0, 0, 0, 0, 0, 0, 0, 0, 29600, 88250],
+["07.12.2025", 0, 0, 0, 0, 0, 0, 0, 0, 29600, 88250],
+["08.12.2025", 0, 0, 0, 0, 100, 0, 0, 0, 29600, 88350],
+["09.12.2025", 0, 0, 0, 150, 0, 180, 0, 140, 29600, 88820],
+["10.12.2025", 0, 0, 0, 0, 80, 0, 0, 0, 29600, 88900],
+["11.12.2025", 0, 0, 0, 0, 0, 0, 80, 0, 29600, 88980],
+["12.12.2025", 0, 0, 930, 0, 10, 0, 0, 50, 29600, 89970],
+["13.12.2025", 0, 0, 0, 740, 0, 0, 0, 30, 29600, 90740],
+["14.12.2025", 0, 0, 0, 0, 0, 0, 0, 0, 29600, 90740],
+["15.12.2025", 0, 1600, 0, 0, 0, 0, 0, 0, 31200, 90740],
+["16.12.2025", 0, 0, 660, 0, 0, 0, 0, 0, 31200, 91400],
+["17.12.2025", 0, 0, 0, 0, 0, 0, 0, 0, 31200, 91400],
+["18.12.2025", 0, 0, 0, 0, 90, 70, 0, 0, 31200, 91560],
+["19.12.2025", 0, 0, 0, 0, 0, 0, 10, 0, 31200, 91570],
+["20.12.2025", 0, 0, 410, 0, 0, 0, 0, 0, 31200, 91980],
+["21.12.2025", 0, 0, 0, 0, 0, 0, 0, 0, 31200, 91980],
+["22.12.2025", 0, 0, 0, 660, 0, 0, 0, 0, 31200, 92640],
+["23.12.2025", 0, 0, 0, 260, 0, 0, 0, 180, 31200, 93080],
+["24.12.2025", 0, 0, 0, 0, 0, 0, 0, 0, 31200, 93080],
+["25.12.2025", 0, 0, 0, 570, 0, 0, 0, 0, 31200, 93650],
+["26.12.2025", 0, 0, 0, 0, 0, 0, 0, 0, 31200, 93650],
+["27.12.2025", 0, 0, 0, 0, 0, 170, 0, 0, 31200, 93820],
+["28.12.2025", 0, 0, 0, 0, 0, 0, 0, 0, 31200, 93820],
+["29.12.2025", 0, 0, 0, 660, 170, 0, 0, 90, 31200, 94740],
+["30.12.2025", 1200, 0, 0, 0, 0, 0, 0, 0, 32400, 94740],
+["31.12.2025", 0, 0, 0, 0, 100, 0, 0, 0, 32400, 94840]
+];
+
+const COL = {date:0, internet:1, telemost:2, ClaudeOpus:3, Astra:4, DeepSeek:5, GLM:6, Kimi:7, Qwen:8, infra:9, models_cum:10};
+const SERIES = [
+  {id:"infra",      name:"Инфраст. (накоп.)", col:COL.infra,      color:"#5d6d7e", lw:2.2, on:true},
+  {id:"models_cum", name:"Модели (накоп.)",   col:COL.models_cum, color:"#1f4e9c", lw:2.2, on:true},
+  {id:"ClaudeOpus", name:"ClaudeOpus",        col:COL.ClaudeOpus, color:"#c0392b", lw:1.5, on:true},
+  {id:"Astra",      name:"Astra",             col:COL.Astra,      color:"#e67e22", lw:1.5, on:true},
+  {id:"DeepSeek",   name:"DeepSeek",          col:COL.DeepSeek,   color:"#16a085", lw:1.5, on:true},
+  {id:"GLM",        name:"GLM",               col:COL.GLM,        color:"#27ae60", lw:1.5, on:true},
+  {id:"Kimi",       name:"Kimi",              col:COL.Kimi,       color:"#2980b9", lw:1.5, on:true},
+  {id:"Qwen",       name:"Qwen",              col:COL.Qwen,       color:"#8e44ad", lw:1.5, on:true},
+  {id:"internet",   name:"Интернет (день)",   col:COL.internet,   color:"#7f8c8d", lw:1.2, on:false},
+  {id:"telemost",   name:"Я.Телемост (день)", col:COL.telemost,   color:"#95a5a6", lw:1.2, on:false},
+];
+const VISIBLE = {};
+for(const s of SERIES) VISIBLE[s.id]=s.on;
+
+const WINDOW_DAYS = 90;
+const WINDOW_H = 460;
+let STEP = 10, GC=null, GTB=null, TBOD=null, SYNC=0, SCROLL_HOOKED=false;
+
+function fmt(v){
+  const n = Math.round(v);
+  const sign = n < 0 ? '-' : '';
+  const s = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return sign + s;
+}
+
+function buildTable(){
+  const tb=document.getElementById("tb");
+  let html="";
+  for(let i=0;i<DATA.length;i++){
+    const r=DATA[i];
+    html += `<tr id="r${i}">`+
+      `<td>${r[0]}</td>`+
+      `<td>${fmt(r[1])}</td>`+
+      `<td>${fmt(r[2])}</td>`+
+      `<td>${fmt(r[3])}</td>`+
+      `<td>${fmt(r[4])}</td>`+
+      `<td>${fmt(r[5])}</td>`+
+      `<td>${fmt(r[6])}</td>`+
+      `<td>${fmt(r[7])}</td>`+
+      `<td>${fmt(r[8])}</td>`+
+      `<td>${fmt(r[9])}</td>`+
+      `<td>${fmt(r[10])}</td>`+
+    `</tr>`;
+  }
+  tb.innerHTML = html;
+}
+
+function buildLegend(){
+  const el=document.getElementById("legend");
+  el.innerHTML = SERIES.map(s =>
+    `<label><input type="checkbox" data-sid="${s.id}" ${VISIBLE[s.id]?'checked':''}>`+
+    `<span class="sw" style="background:${s.color}"></span>${s.name}</label>`
+  ).join("");
+  el.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      VISIBLE[e.target.dataset.sid]=e.target.checked;
+      const tcb = document.querySelector('.tcol[data-col="'+e.target.dataset.sid+'"]');
+      if(tcb) tcb.checked = e.target.checked;
+      drawGraph();
+    });
+  });
+}
+
+function bindTableHeaderChecks(){
+  document.querySelectorAll('.tcol').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      const id = e.target.dataset.col;
+      VISIBLE[id]=e.target.checked;
+      const lcb = document.querySelector('#legend input[data-sid="'+id+'"]');
+      if(lcb) lcb.checked = e.target.checked;
+      drawGraph();
+    });
+  });
+}
+
+function niceStep(range, targetTicks){
+  if(range <= 0 || !isFinite(range)) return 1;
+  const rough = range / targetTicks;
+  const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+  const frac = rough / pow;
+  let nice;
+  if(frac <= 1) nice = 1;
+  else if(frac <= 2) nice = 2;
+  else if(frac <= 5) nice = 5;
+  else nice = 10;
+  return nice * pow;
+}
+
+function fmtAxis(v){
+  const n = Math.round(v);
+  const abs = Math.abs(n);
+  if(abs >= 1000000) return (n/1000000).toFixed(1).replace('.', ',') + 'M';
+  if(abs >= 1000) return (n/1000).toFixed(abs >= 10000 ? 0 : 1).replace('.', ',') + 'k';
+  return String(n);
+}
+
+function pickScale(series){
+  // отрицательные есть -> линейный; иначе ratio = max / min_nonzero
+  let hasNeg = false, minPos = Infinity, maxPos = -Infinity;
+  for(const s of series){
+    for(const r of DATA){
+      const v = r[s.col];
+      if(v < 0) hasNeg = true;
+      if(v > 0){ if(v < minPos) minPos = v; if(v > maxPos) maxPos = v; }
+    }
+  }
+  if(hasNeg) return {mode:'linear'};
+  if(!isFinite(minPos) || !isFinite(maxPos)) return {mode:'linear'};
+  const ratio = maxPos / minPos;
+  return {mode: (ratio > 50 ? 'log' : 'linear'), ratio, minPos, maxPos};
+}
+
+function drawGraph(){
+  const gc=document.getElementById("gc"), ya=document.getElementById("yaxis");
+  const dpr=window.devicePixelRatio||1;
+  const padL=0, padR=10, padT=16, padB=76;
+  const H=WINDOW_H, plotHc=H-padT-padB;
+
+  const series=SERIES.filter(s=>VISIBLE[s.id]);
+  const scale = pickScale(series);
+
+  if(scale.mode === 'log'){
+    let minPos = Infinity, maxPos = -Infinity;
+    for(const s of series){ for(const r of DATA){ const v=r[s.col]; if(v>0){ if(v<minPos) minPos=v; if(v>maxPos) maxPos=v; } } }
+    if(!isFinite(minPos) || !isFinite(maxPos)){ minPos=1; maxPos=10; }
+    const lo = Math.pow(10, Math.floor(Math.log10(minPos)));
+    const hi = Math.pow(10, Math.ceil(Math.log10(maxPos)));
+    const ylog=(v)=>{ const vv=Math.max(v, lo); return padT + plotHc * (1 - (Math.log10(vv)-Math.log10(lo)) / (Math.log10(hi)-Math.log10(lo) || 1)); };
+
+    const YW=72;
+    ya.width=YW*dpr; ya.height=H*dpr; ya.style.width=YW+"px"; ya.style.height=H+"px";
+    const ay=ya.getContext("2d"); ay.setTransform(dpr,0,0,dpr,0,0);
+    ay.clearRect(0,0,YW,H);
+    ay.font="11px sans-serif";
+    for(let p=lo; p<=hi; p*=10){
+      const y=ylog(p); if(y < padT-5 || y > padT+plotHc+5) continue;
+      ay.strokeStyle="#999"; ay.beginPath(); ay.moveTo(YW-8,y); ay.lineTo(YW,y); ay.stroke();
+      ay.fillStyle="#333"; ay.textAlign="right"; ay.fillText(fmtAxis(p), YW-10, y+4);
+    }
+
+    const gchart = document.getElementById('gchart');
+    const wWin = Math.max(640, gchart.clientWidth);
+    const step = Math.max(6, wWin / WINDOW_DAYS);
+    const W = Math.max(wWin, Math.round(step*(DATA.length-1)) + padR + 20);
+    gc.width=W*dpr; gc.height=H*dpr; gc.style.width=W+"px"; gc.style.height=H+"px";
+    const cx=gc.getContext("2d"); cx.setTransform(dpr,0,0,dpr,0,0);
+    cx.clearRect(0,0,W,H);
+    const x=(i)=>padL + i*step;
+
+    for(let p=lo; p<=hi; p*=10){
+      const y=ylog(p); if(y < padT-5 || y > padT+plotHc+5) continue;
+      cx.strokeStyle="#d8d8d8"; cx.lineWidth=1; cx.beginPath(); cx.moveTo(padL,y); cx.lineTo(W-padR,y); cx.stroke();
+      for(let k=2;k<=9;k++){ const v=p*k; if(v>hi) break; const yy=ylog(v); if(yy<padT||yy>padT+plotHc) continue; cx.strokeStyle="#efefef"; cx.beginPath(); cx.moveTo(padL,yy); cx.lineTo(W-padR,yy); cx.stroke(); }
+    }
+    cx.strokeStyle="#888"; cx.lineWidth=1; cx.beginPath(); cx.moveTo(padL,padT); cx.lineTo(padL,padT+plotHc); cx.lineTo(W-padR,padT+plotHc); cx.stroke();
+
+    for(const s of series){
+      cx.strokeStyle=s.color; cx.lineWidth=s.lw; cx.lineJoin="round"; cx.beginPath();
+      let started=false;
+      for(let i=0;i<DATA.length;i++){
+        const v = DATA[i][s.col];
+        const yy=ylog(v>0 ? v : lo); // нули прижимаем к нижней границе
+        const xx=x(i);
+        if(!started){ cx.moveTo(xx,yy); started=true; } else { cx.lineTo(xx,yy); }
+      }
+      cx.stroke();
+    }
+
+    cx.fillStyle="#666"; cx.font="12px sans-serif"; cx.textAlign="left";
+    const seen={};
+    for(let i=0;i<DATA.length;i++){ const m=DATA[i][0].slice(3); if(seen[m]) continue; seen[m]=1; cx.fillText(m, x(i)+2, padT+plotHc+66); }
+
+    const ratioTxt = (maxPos/minPos).toFixed(1);
+    document.getElementById("status").textContent="Точек: "+DATA.length+" | окно: "+WINDOW_DAYS+" дней | ось Y (логарифмическая): "+fmtAxis(lo)+" .. "+fmtAxis(hi)+" | max/min="+ratioTxt;
+    STEP=step; GC=document.getElementById("gchart"); GTB=document.getElementById("tbox"); TBOD=document.getElementById("tb");
+    initSync();
+    highlight(idxAtCenter());
+    return;
+  }
+
+  // линейный (в т.ч. когда есть отрицательные)
+  let minV = Infinity, maxV = -Infinity;
+  for(const s of series){ for(const r of DATA){ const v=r[s.col]; if(v<minV) minV=v; if(v>maxV) maxV=v; } }
+  if(!isFinite(minV) || !isFinite(maxV)){ minV = 0; maxV = 1; }
+  if(minV === maxV){ minV -= 1; maxV += 1; }
+  const hasNeg = minV < 0;
+  if(minV > 0) minV = 0;
+  if(maxV < 0) maxV = 0;
+  const span = maxV - minV;
+  if(hasNeg) minV -= span * 0.08; else minV = 0; // без отрицательной оси, если данных < 0 нет
+  maxV += span * 0.08;
+  const stepY = niceStep(maxV - minV, 8);
+  const yMin = hasNeg ? Math.floor(minV / stepY) * stepY : 0;
+  const yMax = Math.ceil(maxV / stepY) * stepY;
+  const yTo = (v)=> padT + plotHc * (1 - (v - yMin) / (yMax - yMin || 1));
+
+  const YW=72;
+  ya.width=YW*dpr; ya.height=H*dpr; ya.style.width=YW+"px"; ya.style.height=H+"px";
+  const ay=ya.getContext("2d"); ay.setTransform(dpr,0,0,dpr,0,0);
+  ay.clearRect(0,0,YW,H);
+  ay.font="11px sans-serif";
+  for(let v=yMin; v<=yMax + stepY*0.5; v+=stepY){
+    const y=yTo(v);
+    if(y < padT-5 || y > padT+plotHc+5) continue;
+    ay.strokeStyle="#999"; ay.beginPath(); ay.moveTo(YW-8,y); ay.lineTo(YW,y); ay.stroke();
+    ay.fillStyle="#333"; ay.textAlign="right"; ay.fillText(fmtAxis(v), YW-10, y+4);
+  }
+
+  const gchart = document.getElementById('gchart');
+  const wWin = Math.max(640, gchart.clientWidth);
+  const step = Math.max(6, wWin / WINDOW_DAYS);
+  const W = Math.max(wWin, Math.round(step*(DATA.length-1)) + padR + 20);
+  gc.width=W*dpr; gc.height=H*dpr; gc.style.width=W+"px"; gc.style.height=H+"px";
+  const cx=gc.getContext("2d"); cx.setTransform(dpr,0,0,dpr,0,0);
+  cx.clearRect(0,0,W,H);
+  const x=(i)=>padL + i*step;
+
+  for(let v=yMin; v<=yMax + stepY*0.5; v+=stepY){
+    const y=yTo(v);
+    if(y < padT-5 || y > padT+plotHc+5) continue;
+    const isZero = Math.abs(v) < stepY*0.001;
+    cx.strokeStyle = isZero ? "#888" : "#d8d8d8";
+    cx.lineWidth = isZero ? 1.2 : 1;
+    cx.beginPath(); cx.moveTo(padL,y); cx.lineTo(W-padR,y); cx.stroke();
+  }
+  cx.strokeStyle="#888"; cx.lineWidth=1; cx.beginPath(); cx.moveTo(padL,padT); cx.lineTo(padL,padT+plotHc); cx.lineTo(W-padR,padT+plotHc); cx.stroke();
+
+  for(const s of series){
+    cx.strokeStyle=s.color; cx.lineWidth=s.lw; cx.lineJoin="round"; cx.beginPath();
+    let started=false;
+    for(let i=0;i<DATA.length;i++){
+      const v = DATA[i][s.col];
+      const yy=yTo(v), xx=x(i);
+      if(!started){ cx.moveTo(xx,yy); started=true; } else { cx.lineTo(xx,yy); }
+    }
+    cx.stroke();
+  }
+
+  cx.fillStyle="#666"; cx.font="12px sans-serif"; cx.textAlign="left";
+  const seen={};
+  for(let i=0;i<DATA.length;i++){ const m=DATA[i][0].slice(3); if(seen[m]) continue; seen[m]=1; cx.fillText(m, x(i)+2, padT+plotHc+66); }
+
+  document.getElementById("status").textContent="Точек: "+DATA.length+" | окно: "+WINDOW_DAYS+" дней | ось Y (линейная): "+fmtAxis(yMin)+" .. "+fmtAxis(yMax);
+  STEP=step; GC=document.getElementById("gchart"); GTB=document.getElementById("tbox"); TBOD=document.getElementById("tb");
+  initSync();
+  highlight(idxAtCenter());
+}
+
+function fitTable(){
+  const box=document.getElementById("tbox");
+  if(!box) return;
+  const maxH = Math.max(160, Math.min(window.innerHeight - 40, 294));
+  box.style.maxHeight = maxH + 'px';
+  if(window.innerWidth > 1500){
+    box.style.top = '10px';
+  } else {
+    box.style.top = '';
+  }
+}
+window.addEventListener("load", function(){ fitTable(); drawGraph(); setTimeout(function(){ fitTable(); drawGraph(); }, 60); });
+window.addEventListener("resize", function(){ fitTable(); drawGraph(); });
+
+function initSync(){
+  if(SCROLL_HOOKED || !GC || !GTB || !TBOD) return;
+  SCROLL_HOOKED=true;
+  GC.addEventListener("scroll", onGraphScroll, {passive:true});
+  GTB.addEventListener("scroll", onTableScroll, {passive:true});
+  highlight(idxAtCenter());
+}
+function idxAtCenter(){
+  const cpx = GC.scrollLeft + GC.clientWidth/2;
+  return Math.max(0, Math.min(DATA.length-1, Math.round(cpx/STEP)));
+}
+function highlight(i){
+  const old=document.querySelector("tr.active"); if(old) old.classList.remove("active");
+  const row=document.getElementById("r"+i); if(row) row.classList.add("active");
+  const vl=document.getElementById("vlabel"); if(vl&&DATA[i]) vl.textContent=DATA[i][0];
+}
+function releaseSync(){ setTimeout(function(){ SYNC=0; },0); }
+function onGraphScroll(){
+  if(SYNC) return;
+  const i=idxAtCenter(); highlight(i); SYNC=1;
+  const row=document.getElementById("r"+i);
+  if(row && GTB){
+    const boxR=GTB.getBoundingClientRect();
+    const rowR=row.getBoundingClientRect();
+    const target = GTB.scrollTop + (rowR.top - boxR.top) - (GTB.clientHeight/2 - rowR.height/2);
+    GTB.scrollTop = Math.max(0, target);
+  }
+  releaseSync();
+}
+function onTableScroll(){
+  if(SYNC) return;
+  const rows=TBOD.children; if(!rows||!rows.length) return;
+  const boxR=GTB.getBoundingClientRect();
+  const cSelf = GTB.scrollTop + GTB.clientHeight/2;
+  for(let i=0;i<rows.length;i++){
+    const rTop = rows[i].getBoundingClientRect().top - boxR.top + GTB.scrollTop;
+    const rBot = rTop + rows[i].offsetHeight;
+    if(cSelf>=rTop && cSelf<=rBot){
+      highlight(i); SYNC=1;
+      GC.scrollLeft = Math.max(0, i*STEP - GC.clientWidth/2);
+      releaseSync();
+      break;
+    }
+  }
+}
+
+buildTable();
+buildLegend();
+bindTableHeaderChecks();
+</script>
+</body>
+</html>
