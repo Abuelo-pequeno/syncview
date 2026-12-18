@@ -418,7 +418,6 @@ def render_html(parsed, data, window_days=90):
     title = parsed["title"]
     meta = parsed["meta"]
     totals_html = parsed["totals_table_html"]
-    source_name = parsed["source_name"]
 
     headers = parsed["headers"]
     numeric_cols = data["numeric_cols"]
@@ -437,7 +436,6 @@ def render_html(parsed, data, window_days=90):
 
     # meta html
     meta_html = "".join(f"<div class='meta'>{escape_html(m)}</div>" for m in meta)
-    source_html = f"<div class='meta'><b>Источник (md):</b> {escape_html(source_name)}</div>"
 
     # table header
     ths = [f"<th>{escape_html(headers[0])}</th>"]
@@ -448,42 +446,36 @@ def render_html(parsed, data, window_days=90):
         )
     thead_html = "<tr>" + "".join(ths) + "</tr>"
 
-    # summary block: paragraphs / lists / subheads / tables from the "## Сводка" section
+    # сводка: «Итого по колонкам» + параграфы/списки/подзаголовки/таблицы из раздела «## Сводка»
     summary_heading = parsed.get("summary_heading") or "Сводка"
     summary_blocks = parsed.get("summary_blocks") or []
-    summary_block = ""
-    if summary_blocks:
-        summary_block = (
-            "<div class='card' style='margin:0 16px 10px 16px;max-width:calc(100% - 720px);'>"
-            f"<div class='note' style='margin:0 0 6px 0;'><b>{escape_html(summary_heading)}</b></div>"
-            + render_summary_blocks(summary_blocks) +
+
+    if totals_html:
+        totals_inner = (
+            "<div class='sub'>Итого по колонкам</div>" + totals_html
+        )
+    else:
+        totals_inner = (
+            "<div class='note' style='margin:8px 0 0 0;'><b>Итого по колонкам:</b> "
+            + totals_inline +
             "</div>"
         )
 
-    # totals block (prefer explicit table from md, else computed inline)
-    if totals_html:
-        totals_block = (
-            "<div class='card' style='margin:0 16px 10px 16px;'>"
-            "<div class='note' style='margin:0 0 6px 0;'><b>Итого по колонкам (из md):</b></div>"
-            + totals_html +
-            "</div>"
-        )
-    else:
-        totals_block = (
-            "<div class='colg' style='padding-bottom:0;'>"
-            "<div class='note' style='margin-top:0;'><b>Итого по колонкам (вычислено):</b> "
-            + totals_inline +
-            "</div></div>"
-        )
+    summary_block = (
+        "<div class='card summary' style='margin:12px 16px 18px 16px;'>"
+        f"<div class='note' style='margin:0 0 6px 0;'><b>{escape_html(summary_heading)}</b></div>"
+        + render_summary_blocks(summary_blocks) + totals_inner +
+        "</div>"
+    )
 
     # JSON payloads
     data_json = json.dumps(js_rows, ensure_ascii=False)
     series_json = json.dumps(series, ensure_ascii=False)
 
     scale_note = (
-        "Масштаб по Y — логарифмический (автовыбор: отрицательные значения есть → линейный; только положительные → логарифмический, если max/min<sub>ненул.</sub> &gt; 50, иначе линейный)."
+        "Масштаб по оси Y — логарифмический."
         if scale == "log" else
-        "Масштаб по Y — линейный (автовыбор: отрицательные значения есть → линейный; только положительные → логарифмический, если max/min<sub>ненул.</sub> &gt; 50, иначе линейный)."
+        "Масштаб по оси Y — линейный."
     )
 
     html = f"""<!doctype html>
@@ -500,6 +492,7 @@ h2{{margin:6px 0 4px 0;font-size:20px;font-weight:700;}}
 .meta{{font-size:14px;margin:2px 0;}}
 .note{{font-size:13px;margin:6px 0;color:#444;}}
 .card{{background:#fff;border:1px solid #d8d8d8;border-radius:8px;padding:10px 12px;}}
+.card.summary{{max-width:calc(100% - 720px);box-sizing:border-box;}}
 .colg{{position:relative;padding:0 16px 12px 16px;}}
 .gwrap{{display:flex;align-items:flex-start;max-width:100%;position:relative;}}
 .yaxis{{width:72px;flex:0 0 72px;position:sticky;left:0;z-index:4;background:#f3f3f3;}}
@@ -545,22 +538,16 @@ table.mini td:last-child, table.mini th:last-child{{text-align:right;}}
 <div id="toptext">
   <h1>{escape_html(title)}</h1>
   {meta_html}
-  {source_html}
 </div>
 
-{summary_block}
-
-{totals_block}
-
 <div class="colg">
-  <h2>График</h2>
-  <div class="legend" id="legend"></div>
-  <div class="note">{scale_note} В окне {window_days} точек, остальное — прокрутка. Красный визир — центр окна; таблица справа синхронизируется по дате.</div>
+  <div class="note">{scale_note}</div>
   <div class="gwrap">
     <div class="yaxis"><canvas id="yaxis"></canvas></div>
     <div class="gchart" id="gchart"><canvas id="gc"></canvas></div>
     <div class="visor-shell"><div class="visor-mark"></div><div class="visor" id="visor"></div><div class="vlabel" id="vlabel"></div></div>
   </div>
+  <div class="legend" id="legend"></div>
   <div class="gbar"><span class="ghint">Горизонтальная прокрутка · в окне = {window_days} точек · ось Y слева фиксирована</span></div>
   <div id="status">...</div>
 </div>
@@ -570,6 +557,8 @@ table.mini td:last-child, table.mini th:last-child{{text-align:right;}}
   <tbody id="tb"></tbody>
 </table></div>
 
+{summary_block}
+
 <script>
 const DATA = {data_json};
 const SERIES = {series_json};
@@ -578,8 +567,25 @@ const FORCED_SCALE = "{scale}"; // 'linear' or 'log' chosen by script; can be 'l
 
 const VISIBLE = {{}};
 for(const s of SERIES) VISIBLE[s.id]=true;
-const WINDOW_H = 460;
+let WINDOW_H = 460;
 let STEP = 10, GC=null, GTB=null, TBOD=null, SYNC=0, SCROLL_HOOKED=false;
+
+// высота графика подстраивается так, чтобы заголовок «Сводка» был виден без вертикальной прокрутки
+function computeChartHeight(){{
+  const top = document.getElementById('toptext');
+  const topH = top ? top.getBoundingClientRect().height : 0;
+  const note = document.querySelector('.colg > .note');
+  const noteH = note ? note.getBoundingClientRect().height : 0;
+  const legend = document.getElementById('legend');
+  const legendH = legend ? legend.getBoundingClientRect().height : 0;
+  const gbar = document.querySelector('.gbar');
+  const gbarH = gbar ? gbar.getBoundingClientRect().height : 0;
+  const status = document.getElementById('status');
+  const statusH = status ? status.getBoundingClientRect().height : 0;
+  const reserve = 135; // прокрутка графика + отступы внутри .colg + margin карточки + заголовок «Сводка» + запас
+  const avail = window.innerHeight - topH - noteH - legendH - gbarH - statusH - reserve;
+  return Math.max(280, Math.min(460, Math.round(avail)));
+}}
 
 function fmt(v){{
   if(v===null||v===undefined||Number.isNaN(v)) return '';
@@ -676,6 +682,7 @@ function drawGraph(){{
   const gc=document.getElementById("gc"), ya=document.getElementById("yaxis");
   const dpr=window.devicePixelRatio||1;
   const padL=0, padR=10, padT=16, padB=76;
+  WINDOW_H = computeChartHeight();
   const H=WINDOW_H, plotHc=H-padT-padB;
   const series=SERIES.filter(s=>VISIBLE[s.id]).map(s=>({{...s, colIndex0: 1 + SERIES.indexOf(s)}}));
   // colIndex0 is position in DATA row (0=x)
@@ -736,8 +743,7 @@ function drawGraph(){{
     cx.fillStyle="#666"; cx.font="12px sans-serif"; cx.textAlign="left";
     const seen={{}};
     for(let i=0;i<DATA.length;i++){{ const m=String(DATA[i][0]).slice(3); if(seen[m]) continue; seen[m]=1; cx.fillText(m, x(i)+2, padT+plotHc+66); }}
-    const ratioTxt = (maxPos/minPos).toFixed(1);
-    document.getElementById("status").textContent="Точек: "+DATA.length+" | окно: "+WINDOW_DAYS+" | ось Y (логарифмическая): "+fmtAxis(lo)+" .. "+fmtAxis(hi)+" | max/min="+ratioTxt;
+    document.getElementById("status").textContent="Точек: "+DATA.length+" | окно: "+WINDOW_DAYS+" | ось Y (логарифмическая): "+fmtAxis(lo)+" .. "+fmtAxis(hi);
     STEP=step; GC=document.getElementById("gchart"); GTB=document.getElementById("tbox"); TBOD=document.getElementById("tb");
     initSync(); highlight(idxAtCenter()); return;
   }}
@@ -808,7 +814,7 @@ function fitTable(){{
   const box=document.getElementById("tbox"); if(!box) return;
   const maxH = Math.max(160, Math.min(window.innerHeight - 40, 294));
   box.style.maxHeight = maxH + 'px';
-  if(window.innerWidth > 1500){{ box.style.top = '10px'; }} else {{ box.style.top = ''; }}
+  if(window.innerWidth > 1200){{ box.style.top = '10px'; }} else {{ box.style.top = ''; }}
 }}
 window.addEventListener("load", function(){{ fitTable(); drawGraph(); setTimeout(function(){{ fitTable(); drawGraph(); }}, 60); }});
 window.addEventListener("resize", function(){{ fitTable(); drawGraph(); }});

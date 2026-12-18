@@ -37,6 +37,20 @@ SyncView берёт эту рутину на себя: кладёте Markdown-�
 - чекбоксы серий в легенде и в шапке таблицы — можно скрывать лишние ряды;
 - окно графика задаётся числом точек (по умолчанию 90 — примерно квартал).
 
+## Скриншоты
+
+**Показатели здоровья** — 365 дней, пять серий, логарифмическая шкала.
+
+![Показатели здоровья](Screenshots/health.png)
+
+**Финансы** — два счёта, кредитный лимит, отрицательный баланс.
+
+![Финансы](Screenshots/finance.png)
+
+**Расходы на вайбкодинг** — инфраструктура и шесть моделей.
+
+![Расходы на вайбкодинг](Screenshots/vibecoding.png)
+
 ## Быстрый старт
 
 ```powershell
@@ -101,6 +115,7 @@ python scripts/md_to_web_report.py --input "Input\my-data.md" --output "Output\m
 Input/                  входные Markdown-файлы (кладёте сюда)
 Output/                 готовые HTML-отчёты
 Templates/              эталон формата и кейсы (md + html)
+Screenshots/            скриншоты для README
 scripts/
   md_to_web_report.py   генератор HTML-отчёта
 SKILL.md                скилл OpenCode (SyncView)
